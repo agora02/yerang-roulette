@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <script type="importmap">
+    {
+      "imports": {
+        "2rDQN": "./Box2D.simd.dd31b167.wasm",
+        "8BShk": "./Box2D.simd.13a3a125.js",
+        "9DwmV": "./kkwak.673a610d.png",
+        "9YLvj": "./waldokun.7e88dd59.png",
+        "cdgIR": "./chamru.d6926a56.png",
+        "fkRhi": "./junyoop.d27f0cbf.png",
+        "h7cmx": "./Box2D.b9b16b27.wasm",
+        "ilUZb": "./Box2D.4b04ba8e.js",
+        "juMvj": "./ff.7fdc9e82.svg",
+        "lfSvD": "./kubin.f3647b70.png"
+      }
+    }
+  </script>
+  <meta charset="UTF-8">
+  <meta http-equiv="X-UA-Compatible" content="ie=edge">
+  <title>예랑 마블 룰렛 - 주간 담당자 추첨기</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.b3414860.png">
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <link rel="stylesheet" href="./roulette.ccf3d15d.css">
+
+  <style>
+    /* =========================================================
+       예랑 프리미엄 글래스모피즘 사이드바 & 네이티브 블렌딩 UI
+       ========================================================= */
+    :root {
+      --yerang-bg: rgba(13, 18, 30, 0.82);
+      --yerang-border: rgba(255, 255, 255, 0.12);
+      --yerang-accent-emerald: #10b981;
+      --yerang-accent-amber: #f59e0b;
+      --yerang-font: "Pretendard", -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+    }
+
+    body {
+      font-family: var(--yerang-font) !important;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: #060913;
+    }
+
+    /* 캔버스는 전체 화면으로 시원하게 & 고해상도 하드웨어 가속 */
+    canvas {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      z-index: 1;
+      image-rendering: -webkit-optimize-contrast;
+      transform: translateZ(0);
+    }
+
+    /* 기존 회색 팝업을 좌측에 자연스럽게 녹아든 글래스 사이드 패널로 전면 재설계 */
+    #settings.settings {
+      position: fixed !important;
+      top: 20px !important;
+      left: 20px !important;
+      bottom: 20px !important;
+      width: 370px !important;
+      max-width: calc(100vw - 40px) !important;
+      max-height: calc(100vh - 40px) !important;
+      min-width: unset !important;
+      background: var(--yerang-bg) !important;
+      backdrop-filter: blur(28px) saturate(190%) !important;
+      -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
+      border: 1px solid var(--yerang-border) !important;
+      border-radius: 24px !important;
+      box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.75), 0 0 24px rgba(99, 102, 241, 0.15) !important;
+      display: flex !important;
+      flex-direction: column !important;
+      padding: 20px !important;
+      z-index: 999 !important;
+      overflow-y: auto !important;
+      overflow-x: hidden !important;
+      transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s ease !important;
+    }
+
+    /* 스크롤바 미니멀 스타일링 */
+    #settings::-webkit-scrollbar {
+      width: 5px;
+    }
+    #settings::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 10px;
+    }
+
+    /* 게임 진행 중이거나 사용자가 접었을 때: 화면 좌측으로 자연스럽게 슬라이드 아웃 */
+    #settings.hide, #settings.folded {
+      transform: translateX(calc(-100% - 30px)) !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+
+    /* 패널 접었을 때 뜨는 미니멀 글래스 알약 버튼 */
+    .btn-open-panel {
+      display: none;
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      z-index: 998;
+      background: rgba(13, 18, 30, 0.75);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #f1f5f9;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 9px 16px;
+      border-radius: 30px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      align-items: center;
+      gap: 7px;
+    }
+    .btn-open-panel:hover {
+      background: rgba(30, 41, 59, 0.9);
+      border-color: rgba(255, 255, 255, 0.3);
+      transform: translateY(-1px);
+    }
+    .btn-open-panel.show {
+      display: inline-flex;
+      animation: popFadeIn 0.3s ease;
+    }
+
+    /* 브랜드 헤더 */
+    .yerang-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .yerang-brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .yerang-brand-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #f59e0b, #ef4444);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
+    }
+    .yerang-brand-text {
+      display: flex;
+      flex-direction: column;
+    }
+    .yerang-brand-title {
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: -0.4px;
+      color: #ffffff;
+    }
+    .yerang-brand-subtitle {
+      font-size: 11px;
+      color: #94a3b8;
+      font-weight: 500;
+    }
+    .btn-fold-panel {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #94a3b8;
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      transition: all 0.2s;
+    }
+    .btn-fold-panel:hover {
+      background: rgba(255, 255, 255, 0.15);
+      color: #ffffff;
+    }
+
+    /* 참가 인원 섹션 */
+    .section-title-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .section-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #cbd5e1;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .member-count-badge {
+      font-size: 11px;
+      font-weight: 700;
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.15);
+      padding: 1px 7px;
+      border-radius: 10px;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+
+    /* 추가 인원 칩 (양형모, 김찬미) */
+    .yerang-quick-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .btn-quick-chip {
+      background: rgba(30, 41, 59, 0.6) !important;
+      border: 1px solid rgba(148, 163, 184, 0.25) !important;
+      color: #cbd5e1 !important;
+      padding: 4px 11px !important;
+      border-radius: 20px !important;
+      font-size: 11px !important;
+      font-weight: 600 !important;
+      cursor: pointer !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 5px !important;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    }
+    .btn-quick-chip:hover {
+      background: rgba(51, 65, 85, 0.8) !important;
+      border-color: rgba(148, 163, 184, 0.4) !important;
+      color: #ffffff !important;
+    }
+    .btn-quick-chip.active {
+      background: rgba(245, 158, 11, 0.2) !important;
+      border-color: #f59e0b !important;
+      color: #fbbf24 !important;
+      font-weight: 700 !important;
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.3) !important;
+    }
+    .btn-quick-chip:active {
+      transform: scale(0.96) !important;
+    }
+
+    .btn-quick-reset {
+      margin-left: auto;
+      background: rgba(239, 68, 68, 0.12) !important;
+      border: 1px solid rgba(239, 68, 68, 0.25) !important;
+      color: #fca5a5 !important;
+      padding: 4px 10px !important;
+      border-radius: 20px !important;
+      font-size: 11px !important;
+      cursor: pointer !important;
+      transition: all 0.2s !important;
+    }
+    .btn-quick-reset:hover {
+      background: rgba(239, 68, 68, 0.25) !important;
+      color: #ffffff !important;
+    }
+    .btn-quick-reset:active {
+      transform: scale(0.96) !important;
+    }
+
+    /* 이름 입력 텍스트영역 */
+    #settings textarea {
+      background: rgba(2, 6, 23, 0.65) !important;
+      border: 1px solid rgba(148, 163, 184, 0.2) !important;
+      border-radius: 14px !important;
+      color: #f8fafc !important;
+      font-family: var(--yerang-font) !important;
+      font-size: 13px !important;
+      line-height: 1.6 !important;
+      padding: 10px 14px !important;
+      width: 100% !important;
+      min-height: 110px !important;
+      max-height: 150px !important;
+      box-sizing: border-box !important;
+      resize: vertical !important;
+      transition: border-color 0.2s, box-shadow 0.2s !important;
+      margin-bottom: 12px !important;
+    }
+    #settings textarea:focus {
+      outline: none !important;
+      border-color: #38bdf8 !important;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15) !important;
+    }
+
+    /* 당첨 인원수 매번 조절하는 세련된 카드 */
+    .yerang-winner-control {
+      background: rgba(2, 6, 23, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 16px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+    .wc-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .wc-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #f1f5f9;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .wc-mode-btn {
+      background: rgba(16, 185, 129, 0.2) !important;
+      border: 1px solid rgba(16, 185, 129, 0.35) !important;
+      color: #34d399 !important;
+      padding: 3px 10px !important;
+      border-radius: 12px !important;
+      font-size: 11px !important;
+      font-weight: 700 !important;
+      cursor: pointer !important;
+      transition: all 0.2s !important;
+    }
+    .wc-mode-btn.last-mode {
+      background: rgba(239, 68, 68, 0.2) !important;
+      border-color: rgba(239, 68, 68, 0.35) !important;
+      color: #f87171 !important;
+    }
+    .wc-body-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      justify-content: space-between;
+    }
+    .wc-stepper {
+      display: inline-flex;
+      align-items: center;
+      background: #020617;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .wc-step-btn {
+      background: transparent !important;
+      border: none !important;
+      color: #94a3b8 !important;
+      width: 28px !important;
+      height: 28px !important;
+      font-size: 15px !important;
+      font-weight: 800 !important;
+      cursor: pointer !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      padding: 0 !important;
+      transition: background 0.15s !important;
+    }
+    .wc-step-btn:hover {
+      background: #1e293b !important;
+      color: #ffffff !important;
+    }
+    .wc-step-val {
+      padding: 0 8px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #fbbf24;
+      min-width: 32px;
+      text-align: center;
+    }
+    .wc-pills {
+      display: flex;
+      gap: 4px;
+    }
+    .wc-pill {
+      background: rgba(30, 41, 59, 0.7) !important;
+      border: 1px solid rgba(148, 163, 184, 0.25) !important;
+      color: #cbd5e1 !important;
+      padding: 4px 8px !important;
+      border-radius: 8px !important;
+      font-size: 11px !important;
+      font-weight: 600 !important;
+      cursor: pointer !important;
+      transition: all 0.15s !important;
+    }
+    .wc-pill:hover {
+      background: #334155 !important;
+      color: #ffffff !important;
+    }
+    .wc-pill.active {
+      background: #f59e0b !important;
+      border-color: #f59e0b !important;
+      color: #020617 !important;
+      font-weight: 800 !important;
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.3) !important;
+    }
+
+    /* 하단 메인 액션 버튼들 (셔플 & 출발) */
+    .yerang-main-actions {
+      display: grid;
+      grid-template-columns: 1fr 2.2fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    #settings button#btnShuffle {
+      background: rgba(30, 41, 59, 0.8) !important;
+      border: 1px solid rgba(148, 163, 184, 0.25) !important;
+      color: #e2e8f0 !important;
+      padding: 12px 14px !important;
+      border-radius: 14px !important;
+      font-size: 13px !important;
+      font-weight: 700 !important;
+      cursor: pointer !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 6px !important;
+      transition: all 0.2s !important;
+    }
+    #settings button#btnShuffle:hover {
+      background: rgba(51, 65, 85, 0.9) !important;
+      color: #ffffff !important;
+      border-color: rgba(148, 163, 184, 0.4) !important;
+    }
+    #settings button#btnShuffle:active {
+      transform: scale(0.97) !important;
+    }
+
+    #settings button#btnStart {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
+      border: none !important;
+      color: #ffffff !important;
+      padding: 12px 18px !important;
+      border-radius: 14px !important;
+      font-size: 14px !important;
+      font-weight: 900 !important;
+      letter-spacing: -0.2px !important;
+      cursor: pointer !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 8px !important;
+      box-shadow: 0 4px 18px rgba(16, 185, 129, 0.4) !important;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    }
+    #settings button#btnStart:hover {
+      transform: translateY(-1px) !important;
+      box-shadow: 0 6px 24px rgba(16, 185, 129, 0.5) !important;
+    }
+    #settings button#btnStart:active {
+      transform: scale(0.97) !important;
+    }
+
+    /* 접이식 상세 설정 (맵, 스킬, 녹화 등) */
+    .yerang-details-card {
+      background: rgba(2, 6, 23, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .btn-toggle-details {
+      width: 100%;
+      background: transparent !important;
+      border: none !important;
+      color: #94a3b8 !important;
+      padding: 9px 12px !important;
+      font-size: 11px !important;
+      font-weight: 600 !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      cursor: pointer !important;
+    }
+    .btn-toggle-details:hover {
+      color: #e2e8f0 !important;
+    }
+    .details-content {
+      display: none;
+      padding: 10px 12px 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .details-content.open {
+      display: block;
+      animation: popFadeIn 0.2s ease;
+    }
+    .detail-item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .detail-item-row:last-child {
+      margin-bottom: 0;
+    }
+    .detail-item-label {
+      font-size: 11px;
+      color: #94a3b8;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .zoom-pills {
+      display: flex;
+      gap: 3px;
+    }
+    .zoom-pill {
+      background: rgba(30, 41, 59, 0.7) !important;
+      border: 1px solid rgba(148, 163, 184, 0.25) !important;
+      color: #cbd5e1 !important;
+      padding: 3px 8px !important;
+      border-radius: 6px !important;
+      font-size: 11px !important;
+      font-weight: 600 !important;
+      cursor: pointer !important;
+      transition: all 0.15s !important;
+    }
+    .zoom-pill:hover {
+      background: #334155 !important;
+      color: #ffffff !important;
+    }
+    .zoom-pill.active {
+      background: #38bdf8 !important;
+      border-color: #38bdf8 !important;
+      color: #020617 !important;
+      font-weight: 800 !important;
+    }
+
+    #settings select#sltMap {
+      background: #0f172a !important;
+      border: 1px solid rgba(148, 163, 184, 0.3) !important;
+      border-radius: 8px !important;
+      color: #f1f5f9 !important;
+      font-size: 11px !important;
+      padding: 4px 8px !important;
+      width: 140px !important;
+    }
+
+    /* 원래 있었던 불필요한 레이아웃 클래스들 리셋 */
+    #settings .right, #settings .left {
+      width: 100% !important;
+      padding: 0 !important;
+      margin: 0 !important;
+    }
+    #settings .right {
+      display: none !important; /* 상세 설정으로 대체하여 복잡도 제거 */
+    }
+
+    /* 카카오톡 결과 복사 플로팅 캡슐 */
+    .btn-kakao-copy {
+      display: none;
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #fee500;
+      color: #191919;
+      font-family: var(--yerang-font);
+      font-size: 14px;
+      font-weight: 900;
+      padding: 12px 24px;
+      border-radius: 30px;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), 0 0 20px rgba(254, 229, 0, 0.4);
+      z-index: 1000;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .btn-kakao-copy:hover {
+      background: #ffd800;
+      transform: translateX(-50%) scale(1.04);
+    }
+    .btn-kakao-copy.show {
+      display: inline-flex;
+      animation: popFadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes popFadeIn {
+      from { transform: translateX(-50%) scale(0.9); opacity: 0; }
+      to { transform: translateX(-50%) scale(1); opacity: 1; }
+    }
+
+    /* 푸터 카피라이트 미니멀라이즈 */
+    div.copyright {
+      position: fixed !important;
+      bottom: 8px !important;
+      right: 16px !important;
+      left: auto !important;
+      transform: none !important;
+      width: auto !important;
+      font-size: 10px !important;
+      opacity: 0.5 !important;
+      color: #64748b !important;
+      z-index: 990 !important;
+    }
+    div.copyright a {
+      color: #94a3b8 !important;
+      text-decoration: none;
+    }
+
+    /* 모바일 반응형 처리 */
+    @media (max-width: 600px) {
+      #settings.settings {
+        top: auto !important;
+        bottom: 12px !important;
+        left: 12px !important;
+        right: 12px !important;
+        width: auto !important;
+        max-width: 100vw !important;
+        max-height: 80vh !important;
+        border-radius: 20px !important;
+        padding: 16px !important;
+      }
+      #settings.hide, #settings.folded {
+        transform: translateY(calc(100% + 20px)) !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<!-- 패널 열기 플로팅 알약 버튼 (패널이 닫혀있거나 레이스 중일 때 사용) -->
+<button type="button" id="btnOpenPanel" class="btn-open-panel">
+  <span>🎯 룰렛 컨트롤 열기</span>
+</button>
+
+<!-- 100% 화면에 자연스럽게 녹아든 글래스 사이드 패널 -->
+<div id="settings" class="settings">
+  <!-- 패널 헤더 (브랜드 & 접기 버튼) -->
+  <div class="yerang-header">
+    <div class="yerang-brand">
+      <div class="yerang-brand-icon">🎯</div>
+      <div class="yerang-brand-text">
+        <span class="yerang-brand-title">예랑 마블 룰렛</span>
+        <span class="yerang-brand-subtitle">주간 담당자 선발 레이스</span>
+      </div>
+    </div>
+    <button type="button" id="btnFoldPanel" class="btn-fold-panel" title="패널 숨기기">◀</button>
+  </div>
+
+  <!-- 추가 인원 퀵 토글 & 리셋 -->
+  <div class="yerang-quick-bar">
+    <button type="button" class="btn-quick-chip" data-name="양형모">+ 양형모</button>
+    <button type="button" class="btn-quick-chip" data-name="김찬미">+ 김찬미</button>
+    <button type="button" class="btn-quick-reset" id="btnResetDefault">🔄 14명 초기화</button>
+  </div>
+
+  <!-- 명단 타이틀 & 카운트 -->
+  <div class="section-title-bar">
+    <span class="section-title">👥 참가 명단 입력</span>
+    <span class="member-count-badge" id="dispMemberCount">14명 참여 중</span>
+  </div>
+
+  <textarea id="in_names" placeholder="이름을 입력하세요 (엔터 또는 쉼표 구분)"></textarea>
+
+  <!-- 당첨 인원수 매번 조절 카드 -->
+  <div class="yerang-winner-control">
+    <div class="wc-header-row">
+      <span class="wc-label">🏆 당첨 인원수</span>
+      <button type="button" class="wc-mode-btn" id="btnModeToggle" title="선착순 vs 꼴찌 모드 전환">🥇 1등부터</button>
+    </div>
+    <div class="wc-body-row">
+      <div class="wc-stepper">
+        <button type="button" class="wc-step-btn" id="btnCountMinus">-</button>
+        <span class="wc-step-val" id="dispWinnerCount">1명</span>
+        <button type="button" class="wc-step-btn" id="btnCountPlus">+</button>
+      </div>
+      <div class="wc-pills">
+        <button type="button" class="wc-pill active" data-count="1">1명</button>
+        <button type="button" class="wc-pill" data-count="2">2명</button>
+        <button type="button" class="wc-pill" data-count="3">3명</button>
+        <button type="button" class="wc-pill" data-count="4">4명</button>
+        <button type="button" class="wc-pill" data-count="5">5명</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 메인 액션 버튼: 셔플 & 출발 -->
+  <div class="yerang-main-actions">
+    <button type="button" id="btnShuffle">
+      <i class="icon shuffle" style="width: 18px; height: 18px;"></i>
+      <span>셔플</span>
+    </button>
+    <button type="button" id="btnStart">
+      <i class="icon play" style="width: 20px; height: 20px;"></i>
+      <span>출발! (Start)</span>
+    </button>
+  </div>
+
+  <!-- 상세 옵션 접이식 아코디언 (맵 선택, 스킬, 녹화) -->
+  <div class="yerang-details-card">
+    <button type="button" id="btnToggleDetails" class="btn-toggle-details">
+      <span>⚙️ 추가 옵션 (맵 / 스킬 / 다크모드)</span>
+      <span id="detailsChevron">▼</span>
+    </button>
+    <div id="detailsContent" class="details-content">
+      <div class="detail-item-row">
+        <span class="detail-item-label">🗺️ 맵 선택</span>
+        <select id="sltMap"></select>
+      </div>
+      <div class="detail-item-row" style="margin-top: 6px;">
+        <span class="detail-item-label">🔍 화면 줌 (크기)</span>
+        <div class="zoom-pills">
+          <button type="button" class="zoom-pill" data-zoom="1.2">1.2x</button>
+          <button type="button" class="zoom-pill" data-zoom="1.5">1.5x</button>
+          <button type="button" class="zoom-pill active" data-zoom="1.8">1.8x</button>
+          <button type="button" class="zoom-pill" data-zoom="2.2">2.2x</button>
+        </div>
+      </div>
+      <div class="detail-item-row" style="margin-top: 6px;">
+        <span class="detail-item-label">💥 스킬 사용</span>
+        <input type="checkbox" id="chkSkill" checked>
+      </div>
+      <div class="detail-item-row" style="margin-top: 6px;">
+        <span class="detail-item-label">🎥 자동 녹화</span>
+        <input type="checkbox" id="chkAutoRecording">
+      </div>
+    </div>
+  </div>
+
+  <!-- 기존 lazygyu 라이브러리가 참조하는 숨겨진 요소들 (호환성 보장) -->
+  <div style="display: none;">
+    <button id="btnToggleSettings"></button>
+    <div class="collapsible-rows"></div>
+    <div class="btn-group">
+      <button class="active btn-first-winner btn-winner">First</button>
+      <button class="btn-last-winner btn-winner">Last</button>
+      <input type="number" id="in_winningRank" value="1" min="1">
+      <button class="btn-multi-winner btn-winner">Multiple</button>
+    </div>
+    <div class="row row-range">
+      <input type="number" id="in_rangeStart" value="1" min="1">
+      <input type="number" id="in_rangeEnd" value="3" min="1">
+    </div>
+    <input type="checkbox" id="chkDarkMode" checked>
+    <button id="btnNotice"></button>
+  </div>
+</div>
+
+<!-- 카카오톡 공유용 결과 복사 버튼 -->
+<button id="btnKakaoCopy" class="btn-kakao-copy">
+  📋 카카오톡 공유용 결과 복사
+</button>
+
+<div class="copyright">&copy; 예랑 주간 담당자 추첨 | <a href="https://lazygyu.github.io/roulette/" target="_blank">lazygyu Marble Roulette</a></div>
+
+<script type="module" src="./roulette.a2daa5bc.js"></script>
+<script>
+  const DEFAULT_NAMES = [
+    '정하람',
+    '소예진',
+    '김대한',
+    '양선아',
+    '최지원',
+    '박대주',
+    '박시원',
+    '김찬서',
+    '장윤호',
+    '이유리',
+    '이지훈',
+    '김동현',
+    '김이빈',
+    '김예원'
+  ];
+
+  let customWinnerCount = 1;
+  let customWinnerDirection = 'first'; // 'first' vs 'last'
+
+  function getNames() {
+    const value = document.querySelector('#in_names').value.trim();
+    return value.split(/[,\r\n]/g).map(e => e.trim()).filter(e => !!e);
+  }
+
+  function parseName(e) {
+    let t = /(\/\d+)/, n = /(\*\d+)/, o = t.test(e), r = n.test(e);
+    let a = /^\s*([^\/*]+)?/.exec(e)[1];
+    return {
+      name: a,
+      weight: o ? parseInt(t.exec(e)[1].replace('/', '')) : 1,
+      count: r ? parseInt(n.exec(e)[1].replace('*', '')) : 1
+    };
+  }
+
+  function getReady() {
+    let names = getNames();
+    window.roulette && window.roulette.setMarbles(names);
+    ready = names.length > 0;
+    localStorage.setItem('mbr_names', names.join('\n'));
+    updateQuickChips();
+    updateMemberCountBadge();
+    applyCustomWinnerCount();
+  }
+
+  function updateMemberCountBadge() {
+    const count = getNames().length;
+    const badge = document.querySelector('#dispMemberCount');
+    if (badge) badge.textContent = `${count}명 참여 중`;
+  }
+
+  function applyWinnerSetting(e) {
+    let t, n;
+    let rankInput = document.querySelector('#in_winningRank');
+    let startInput = document.querySelector('#in_rangeStart');
+    let endInput = document.querySelector('#in_rangeEnd');
+
+    switch (winnerType) {
+      case 'first':
+        t = n = 1;
+        break;
+      case 'last':
+        t = n = window.roulette.getCount();
+        break;
+      case 'multi':
+        t = parseInt(startInput.value, 10) || 1;
+        n = parseInt(endInput.value, 10) || 1;
+        if (n < t) {
+          'end' === e ? t = n : n = t;
+        }
+        break;
+      default:
+        t = n = parseInt(rankInput.value, 10) || 1;
+    }
+
+    window.roulette.setWinnerRange(t - 1, n - 1);
+    let clipped = window.roulette.getWinnerRange();
+    if ('multi' === winnerType) {
+      startInput.value = clipped.start + 1;
+      endInput.value = clipped.end + 1;
+    } else {
+      rankInput.value = clipped.start + 1;
+    }
+
+    document.querySelector('.btn-first-winner').classList.toggle('active', 'first' === winnerType);
+    document.querySelector('.btn-last-winner').classList.toggle('active', 'last' === winnerType);
+    document.querySelector('.btn-multi-winner').classList.toggle('active', 'multi' === winnerType);
+  }
+
+  function selectWinnerType(e, t) {
+    winnerType = e;
+    applyWinnerSetting(t);
+  }
+
+  function setWinnerCount(count) {
+    const total = window.roulette ? window.roulette.getCount() : getNames().length;
+    customWinnerCount = Math.max(1, Math.min(count, Math.max(1, total)));
+
+    document.querySelector('#dispWinnerCount').textContent = customWinnerCount + '명';
+
+    document.querySelectorAll('.wc-pill').forEach(pill => {
+      const pCount = parseInt(pill.getAttribute('data-count'), 10);
+      pill.classList.toggle('active', pCount === customWinnerCount);
+    });
+
+    applyCustomWinnerCount();
+  }
+
+  function applyCustomWinnerCount() {
+    const total = window.roulette ? window.roulette.getCount() : getNames().length;
+    if (customWinnerCount > total && total > 0) {
+      customWinnerCount = total;
+      document.querySelector('#dispWinnerCount').textContent = customWinnerCount + '명';
+    }
+
+    if (customWinnerDirection === 'first') {
+      if (customWinnerCount === 1) {
+        selectWinnerType('first');
+      } else {
+        document.querySelector('#in_rangeStart').value = 1;
+        document.querySelector('#in_rangeEnd').value = customWinnerCount;
+        selectWinnerType('multi');
+      }
+    } else {
+      if (customWinnerCount === 1) {
+        selectWinnerType('last');
+      } else {
+        const start = Math.max(1, total - customWinnerCount + 1);
+        document.querySelector('#in_rangeStart').value = start;
+        document.querySelector('#in_rangeEnd').value = total;
+        selectWinnerType('multi');
+      }
+    }
+  }
+
+  function toggleWinnerDirection() {
+    if (customWinnerDirection === 'first') {
+      customWinnerDirection = 'last';
+      document.querySelector('#btnModeToggle').textContent = '🎯 꼴찌부터';
+      document.querySelector('#btnModeToggle').classList.add('last-mode');
+    } else {
+      customWinnerDirection = 'first';
+      document.querySelector('#btnModeToggle').textContent = '🥇 1등부터';
+      document.querySelector('#btnModeToggle').classList.remove('last-mode');
+    }
+    applyCustomWinnerCount();
+  }
+
+  function toggleOptionalName(name) {
+    const names = getNames();
+    const index = names.indexOf(name);
+    if (index >= 0) {
+      names.splice(index, 1);
+    } else {
+      names.push(name);
+    }
+    document.querySelector('#in_names').value = names.join('\n');
+    getReady();
+  }
+
+  function updateQuickChips() {
+    const names = getNames();
+    document.querySelectorAll('.btn-quick-chip').forEach(chip => {
+      const name = chip.getAttribute('data-name');
+      const has = names.includes(name);
+      chip.classList.toggle('active', has);
+      chip.innerHTML = (has ? '✓ ' : '+ ') + name;
+    });
+  }
+
+  function resetToDefaultNames() {
+    if (confirm('기본 14명 명단으로 리셋하시겠습니까?')) {
+      document.querySelector('#in_names').value = DEFAULT_NAMES.join('\n');
+      getReady();
+      setWinnerCount(1);
+    }
+  }
+
+  // 패널 접기 / 열기
+  function foldPanel() {
+    const settings = document.querySelector('#settings');
+    settings.classList.add('folded');
+    document.querySelector('#btnOpenPanel').classList.add('show');
+  }
+
+  function openPanel() {
+    const settings = document.querySelector('#settings');
+    settings.classList.remove('folded');
+    settings.classList.remove('hide');
+    document.querySelector('#btnOpenPanel').classList.remove('show');
+  }
+
+  let ready = false;
+  let winnerType = 'first';
+
+  function initialize() {
+    if (!window.roulette || !window.roulette.isReady) {
+      setTimeout(initialize, 100);
+      return;
+    }
+
+    let urlNames = new URLSearchParams(window.location.search).get('names');
+    if (urlNames) {
+      document.querySelector('#in_names').value = urlNames.replace(/,/g, '\n');
+    } else {
+      let saved = localStorage.getItem('mbr_names');
+      if (!saved || saved.trim() === '' || saved.includes('수박')) {
+        saved = DEFAULT_NAMES.join('\n');
+        localStorage.setItem('mbr_names', saved);
+      }
+      document.querySelector('#in_names').value = saved;
+    }
+
+    document.querySelector('#in_names').addEventListener('input', () => {
+      getReady();
+    });
+
+    document.querySelector('#in_names').addEventListener('blur', () => {
+      let source = getNames();
+      let nameSet = new Set();
+      let nameCounts = {};
+      source.forEach(item => {
+        let p = parseName(item);
+        let key = p.weight > 1 ? `${p.name}/${p.weight}` : p.name;
+        if (!nameSet.has(key)) {
+          nameSet.add(key);
+          nameCounts[key] = 0;
+        }
+        nameCounts[key] += p.count;
+      });
+      let result = [];
+      Object.keys(nameCounts).forEach(key => {
+        if (nameCounts[key] > 1) {
+          result.push(`${key}*${nameCounts[key]}`);
+        } else {
+          result.push(key);
+        }
+      });
+      let oldVal = document.querySelector('#in_names').value;
+      let newVal = result.join('\n');
+      if (oldVal !== newVal && oldVal.replace(/,/g, '\n') !== newVal) {
+        document.querySelector('#in_names').value = newVal;
+        getReady();
+      }
+    });
+
+    document.querySelector('#btnShuffle').addEventListener('click', () => {
+      getReady();
+    });
+
+    // 출발 클릭 시: 패널을 부드럽게 숨겨서 전체 레이스에 몰입!
+    document.querySelector('#btnStart').addEventListener('click', () => {
+      if (!ready) return;
+      document.querySelector('#btnKakaoCopy').classList.remove('show');
+      foldPanel();
+
+      window.ads ? window.ads.beginRound(() => window.roulette.start()) : window.roulette.start();
+    });
+
+    // 패널 접기 / 열기 리스너
+    document.querySelector('#btnFoldPanel').addEventListener('click', foldPanel);
+    document.querySelector('#btnOpenPanel').addEventListener('click', openPanel);
+
+    // 상세 설정 아코디언
+    document.querySelector('#btnToggleDetails').addEventListener('click', () => {
+      const content = document.querySelector('#detailsContent');
+      const chevron = document.querySelector('#detailsChevron');
+      const isOpen = content.classList.toggle('open');
+      chevron.textContent = isOpen ? '▲' : '▼';
+    });
+
+    document.querySelector('#chkAutoRecording').addEventListener('change', e => {
+      window.options.autoRecording = e.target.matches(':checked');
+      window.roulette.setAutoRecording(window.options.autoRecording);
+    });
+    document.querySelector('#chkSkill').addEventListener('change', e => {
+      window.options.useSkills = e.target.matches(':checked');
+    });
+
+    // 골인 이벤트 (레이스 종료)
+    window.roulette.addEventListener('goal', () => {
+      ready = false;
+      window.ads && window.ads.showResult();
+
+      // 경기 종료 후 패널 복귀 및 카톡 복사 버튼 표시
+      setTimeout(() => {
+        openPanel();
+        document.querySelector('#btnKakaoCopy').classList.add('show');
+      }, 1500);
+    });
+
+    window.roulette.addEventListener('message', e => {
+      let toast = document.createElement('div');
+      toast.classList.add('toast');
+      toast.innerHTML = e.detail;
+      document.body.appendChild(toast);
+      setTimeout(() => {
+        document.body.removeChild(toast);
+      }, 1200);
+    });
+
+    // 맵 목록
+    let maps = window.roulette.getMaps();
+    let mapSelector = document.querySelector('#sltMap');
+    maps.forEach(map => {
+      let option = document.createElement('option');
+      option.value = map.index;
+      option.innerHTML = map.title;
+      mapSelector.append(option);
+    });
+    mapSelector.addEventListener('change', e => {
+      window.roulette.setMap(e.target.value);
+      getReady();
+    });
+
+    // 퀵 버튼들 바인딩
+    document.querySelectorAll('.btn-quick-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        toggleOptionalName(btn.getAttribute('data-name'));
+      });
+    });
+
+    document.querySelector('#btnResetDefault').addEventListener('click', resetToDefaultNames);
+
+    document.querySelector('#btnCountMinus').addEventListener('click', () => {
+      setWinnerCount(customWinnerCount - 1);
+    });
+    document.querySelector('#btnCountPlus').addEventListener('click', () => {
+      setWinnerCount(customWinnerCount + 1);
+    });
+    document.querySelectorAll('.wc-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        setWinnerCount(parseInt(pill.getAttribute('data-count'), 10));
+      });
+    });
+    document.querySelector('#btnModeToggle').addEventListener('click', toggleWinnerDirection);
+
+    // 화면 줌 (크기 조절)
+    const initialZoomVal = parseFloat(localStorage.getItem('mbr_zoom') || (window.innerWidth > 1200 ? '1.8' : '1.3'));
+    window.rouletteZoom = initialZoomVal;
+    document.querySelectorAll('.zoom-pill').forEach(btn => {
+      const z = parseFloat(btn.getAttribute('data-zoom'));
+      btn.classList.toggle('active', Math.abs(z - initialZoomVal) < 0.15);
+      btn.addEventListener('click', () => {
+        window.rouletteZoom = z;
+        localStorage.setItem('mbr_zoom', z.toString());
+        document.querySelectorAll('.zoom-pill').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        if (typeof window.rerenderRouletteZoom === 'function') {
+          window.rerenderRouletteZoom();
+        }
+        window.dispatchEvent(new Event('resize'));
+      });
+    });
+
+    // 카톡 결과 복사 버튼
+    document.querySelector('#btnKakaoCopy').addEventListener('click', () => {
+      const today = new Date().toLocaleDateString('ko-KR', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+      });
+      const modeStr = customWinnerDirection === 'first' ? '골인 선착순' : '골인 꼴찌 (벌칙/당번)';
+
+      let winnerListText = '';
+      if (window.roulette && window.roulette._winners && window.roulette._winners.length > 0) {
+        winnerListText = window.roulette._winners.map((w, i) => `${i + 1}. ${w.name}`).join('\n');
+      } else {
+        winnerListText = `1. (당첨자 ${customWinnerCount}명 선발 완료)`;
+      }
+
+      const text = `[🎉 예랑 주간 담당자 추첨 결과]
+📅 일시: ${today}
+🎯 추첨 방식: ${modeStr} (${customWinnerCount}명)
+
+✨ 당첨 담당자 ✨
+${winnerListText}
+
+축하합니다! 수고해주세요 👏`;
+
+      navigator.clipboard.writeText(text);
+      const btn = document.querySelector('#btnKakaoCopy');
+      btn.textContent = '✓ 카톡 공유 텍스트 복사 완료!';
+      setTimeout(() => {
+        btn.innerHTML = '📋 카카오톡 공유용 결과 복사';
+      }, 2500);
+    });
+
+    getReady();
+  }
+
+  document.addEventListener('DOMContentLoaded', initialize);
+</script>
+
+</body>
+</html>
