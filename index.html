@@ -645,17 +645,15 @@
     <button type="button" id="btnFoldPanel" class="btn-fold-panel" title="패널 숨기기">◀</button>
   </div>
 
-  <!-- 추가 인원 퀵 토글 & 리셋 -->
+  <!-- 기본 명단 리셋 -->
   <div class="yerang-quick-bar">
-    <button type="button" class="btn-quick-chip" data-name="양형모">+ 양형모</button>
-    <button type="button" class="btn-quick-chip" data-name="김찬미">+ 김찬미</button>
-    <button type="button" class="btn-quick-reset" id="btnResetDefault">🔄 14명 초기화</button>
+    <button type="button" class="btn-quick-reset" id="btnResetDefault" style="margin-left: 0; width: 100%; text-align: center;">🔄 15명 초기화</button>
   </div>
 
   <!-- 명단 타이틀 & 카운트 -->
   <div class="section-title-bar">
     <span class="section-title">👥 참가 명단 입력</span>
-    <span class="member-count-badge" id="dispMemberCount">14명 참여 중</span>
+    <span class="member-count-badge" id="dispMemberCount">15명 참여 중</span>
   </div>
 
   <textarea id="in_names" placeholder="이름을 입력하세요 (엔터 또는 쉼표 구분)"></textarea>
@@ -767,7 +765,8 @@
     '이지훈',
     '김동현',
     '김이빈',
-    '김예원'
+    '김예원',
+    '김찬미'
   ];
 
   let customWinnerCount = 1;
@@ -792,7 +791,7 @@
     let names = getNames();
     window.roulette && window.roulette.setMarbles(names);
     ready = names.length > 0;
-    localStorage.setItem('mbr_names', names.join('\n'));
+    localStorage.setItem('mbr_names_v2', names.join('\n'));
     updateQuickChips();
     updateMemberCountBadge();
     applyCustomWinnerCount();
@@ -924,7 +923,7 @@
   }
 
   function resetToDefaultNames() {
-    if (confirm('기본 14명 명단으로 리셋하시겠습니까?')) {
+    if (confirm('기본 15명 명단으로 리셋하시겠습니까?')) {
       document.querySelector('#in_names').value = DEFAULT_NAMES.join('\n');
       getReady();
       setWinnerCount(1);
@@ -958,10 +957,10 @@
     if (urlNames) {
       document.querySelector('#in_names').value = urlNames.replace(/,/g, '\n');
     } else {
-      let saved = localStorage.getItem('mbr_names');
+      let saved = localStorage.getItem('mbr_names_v2');
       if (!saved || saved.trim() === '' || saved.includes('수박')) {
         saved = DEFAULT_NAMES.join('\n');
-        localStorage.setItem('mbr_names', saved);
+        localStorage.setItem('mbr_names_v2', saved);
       }
       document.querySelector('#in_names').value = saved;
     }
